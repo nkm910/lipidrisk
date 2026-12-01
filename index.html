@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>コレステロール目標値チェック</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d5fa8">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="脂質目標値">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: 診察室の説明用紙のように、やさしく・正確に。専門語には言い換えを添える。
+IDEA: ガイドラインのリスク区分表（青・黄・赤・灰）がそのまま「自分の行」として光る結果カード。
+PICTURE: 右（スマホでは下に固定表示）の大きな結果カード：区分の色帯、10年リスク%、目標値と現在値の比較。
+COLOUR and TYPE: 白地と濃紺の文字、区分色（青・黄・赤・灰）だけを強く。Zen Kaku Gothic New 見出し＋Noto Sans JP 本文。
+LAYOUT: 1列の質問フォーム＋横に結果カード。600px未満は縦積み。
+*/
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1720);--ink:light-dark(#14202e,#e8eef5);--sub:light-dark(#5a6878,#9fb0c2);--line:light-dark(#dbe2ea,#2a3746);--card:light-dark(#f4f7fa,#17222e);--acc:light-dark(#1d5fa8,#7db8f2);
+--low:#a8d5f2;--mid:#f7ea63;--high:#d6302a;--sec:#c9ced4}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Zen Kaku Gothic New","Noto Sans JP",sans-serif;line-height:1.2;text-wrap:balance;margin:0}
+header{padding:clamp(24px,4vw,48px) max(5vw,16px) 8px;max-width:1240px;margin:auto}
+h1{font-size:clamp(28px,4.4vw,42px);font-weight:900}
+.lead{color:var(--sub);max-width:60ch;margin:.6em 0 0}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:clamp(20px,3vw,48px);padding:16px max(5vw,16px) 48px;max-width:1240px;margin:auto;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:22px 0 8px}
+legend{font-family:"Zen Kaku Gothic New",sans-serif;font-weight:700;font-size:20px;padding:0 0 6px}
+.q{margin:0 0 18px}
+.q>.t{display:block;font-weight:500;margin-bottom:6px}
+.hint{display:block;color:var(--sub);font-size:14px;margin-top:4px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;inset:0}
+.seg span{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1.5px solid var(--line);border-radius:999px;background:var(--bg);cursor:pointer;white-space:nowrap}
+.seg input:checked+span{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:700}
+.seg input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+.num{display:flex;align-items:center;gap:8px}
+.num input{width:8.5em;font:inherit;font-size:18px;min-height:48px;padding:6px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);text-align:right}
+.num input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.num small{color:var(--sub);white-space:nowrap}
+.sub{margin:10px 0 0 4px;padding-left:14px;border-left:3px solid var(--line)}
+.hide{display:none!important}
+aside{position:sticky;top:16px}
+@media(max-width:860px){aside{position:static}}
+.res{background:var(--card);border-radius:18px;overflow:hidden;border:1px solid var(--line)}
+.band{padding:22px 24px 20px;background:var(--sec);color:#14202e;transition:background .35s}
+.band.low{background:var(--low)}.band.mid{background:var(--mid)}.band.high{background:var(--high);color:#fff}.band.none{background:var(--card);color:var(--ink)}
+@media(prefers-reduced-motion:reduce){.band{transition:none}}
+.band .k{font-size:14px;opacity:.85}
+.band h2{font-size:clamp(34px,6vw,48px);font-weight:900;margin:2px 0 4px}
+.band p{margin:0;font-size:15px}
+.body{padding:18px 24px 22px}
+.pct{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.pct b{font-family:"Zen Kaku Gothic New",sans-serif;font-size:clamp(30px,5vw,40px);font-weight:900;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:500;color:var(--sub);font-size:13px}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td.tg{font-weight:700;white-space:nowrap}
+.ok{color:light-dark(#1b7a3d,#6fd59a);font-weight:700;white-space:nowrap}
+.ng{color:light-dark(#c0261f,#ff8a80);font-weight:700;white-space:nowrap}
+.notes{margin:14px 0 0;padding-left:1.2em;font-size:14px;color:var(--ink)}
+.notes li{margin-bottom:6px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+button{font:inherit;min-height:44px;padding:0 18px;border-radius:10px;border:1.5px solid var(--acc);background:var(--acc);color:var(--bg);font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--acc)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.score{font-size:14px;color:var(--sub);margin-top:10px}
+#rep{position:fixed;left:-12000px;top:0;width:794px;background:#fff;color:#14202e;padding:48px 56px;font:15px/1.6 "Noto Sans JP",sans-serif}
+#rep h1{font-size:26px;margin:0 0 4px}
+#rep .meta{color:#5a6878;font-size:13px;margin-bottom:18px}
+#rep .rb{padding:16px 20px;border-radius:10px;margin-bottom:16px}
+#rep .rb b{font-family:"Zen Kaku Gothic New",sans-serif;font-size:30px;font-weight:900;display:block}
+#rep h3{font-size:16px;margin:18px 0 6px;border-bottom:2px solid #14202e;padding-bottom:4px}
+#rep table{font-size:14px}#rep th,#rep td{border-bottom:1px solid #dbe2ea;color:#14202e}
+#rep .ok{color:#1b7a3d}#rep .ng{color:#c0261f}
+#rep ul{padding-left:1.2em;font-size:13.5px;margin:6px 0}
+#rep .ft{margin-top:22px;font-size:12px;color:#5a6878;border-top:1px solid #dbe2ea;padding-top:10px}
+#rep{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@media print{@page{size:A4;margin:10mm}#rep{font-size:13px}#rep h1{font-size:22px}#rep table{font-size:12.5px}#rep ul{font-size:12px}#rep th,#rep td{padding:3px 4px}#rep .rb b{font-size:26px}#rep h3{margin-top:12px}#rep .rb{margin-bottom:10px}body>*{display:none!important}body>#rep{display:block!important;position:static;width:auto;padding:0}body{background:#fff}}
+footer{max-width:1240px;margin:auto;padding:0 max(5vw,16px) 40px;color:var(--sub);font-size:14px}
+footer p{max-width:72ch}
+</style>
+</head>
+<body>
+<header>
+<h1>コレステロールの目標値チェック</h1>
+<p class="lead">質問に答えると、動脈硬化（心筋梗塞・脳梗塞など）のなりやすさの区分と、あなたが目指すコレステロール・中性脂肪の値がわかります。健康診断や血液検査の結果を手元にご用意ください。</p>
+</header>
+<main>
+<form id="f" autocomplete="off">
+<fieldset><legend>1. あなたについて</legend>
+<div class="q"><span class="t">入力日</span><div class="num"><input id="dt" type="date" style="width:11em;text-align:left"></div></div>
+<div class="q"><span class="t">年齢</span><div class="num"><input id="age" type="number" inputmode="numeric" min="18" max="110" placeholder="例 58"><small>歳</small></div></div>
+<div class="q"><span class="t">性別</span><div class="seg">
+<label><input type="radio" name="sex" value="f"><span>女性</span></label>
+<label><input type="radio" name="sex" value="m"><span>男性</span></label></div></div>
+<div class="q"><span class="t">たばこを吸っていますか</span><div class="seg">
+<label><input type="radio" name="smoke" value="0"><span>吸わない・やめた</span></label>
+<label><input type="radio" name="smoke" value="1"><span>今も吸っている</span></label></div>
+<span class="hint">過去に吸っていて、今はやめている方は「吸わない・やめた」を選んでください。</span></div>
+</fieldset>
+
+<fieldset><legend>2. これまでの病気</legend>
+<div class="q"><span class="t">心筋梗塞・狭心症（冠動脈の病気）と言われたことがありますか</span><div class="seg">
+<label><input type="radio" name="chd" value="0"><span>いいえ</span></label>
+<label><input type="radio" name="chd" value="1"><span>はい</span></label></div>
+<div class="sub hide" id="acsBox"><span class="t">そのうち、急性心筋梗塞や不安定狭心症（急性冠症候群）で治療を受けたことがありますか</span><div class="seg">
+<label><input type="radio" name="acs" value="0"><span>いいえ・わからない</span></label>
+<label><input type="radio" name="acs" value="1"><span>はい</span></label></div></div></div>
+<div class="q"><span class="t">動脈硬化が原因の脳梗塞（アテローム血栓性脳梗塞）と言われたことがありますか</span><div class="seg">
+<label><input type="radio" name="stroke" value="0"><span>いいえ・わからない</span></label>
+<label><input type="radio" name="stroke" value="1"><span>はい</span></label></div>
+<span class="hint">頭や首の太い血管に50%以上の狭いところや、大動脈に厚いプラーク（4mm以上）がある脳梗塞もふくみます。</span></div>
+<div class="q"><span class="t">糖尿病と言われていますか</span><div class="seg">
+<label><input type="radio" name="dm" value="0"><span>いいえ</span></label>
+<label><input type="radio" name="dm" value="1"><span>はい</span></label></div>
+<div class="sub hide" id="dmBox"><span class="t">糖尿病の合併症（目の網膜症・腎症・神経障害）があると言われていますか</span><div class="seg">
+<label><input type="radio" name="micro" value="0"><span>いいえ・わからない</span></label>
+<label><input type="radio" name="micro" value="1"><span>はい</span></label></div></div>
+<div class="sub hide" id="igtBox"><span class="t">「血糖値が高め（境界型・耐糖能異常）」と言われたことがありますか</span><div class="seg">
+<label><input type="radio" name="igt" value="0"><span>いいえ</span></label>
+<label><input type="radio" name="igt" value="1"><span>はい</span></label></div></div></div>
+<div class="q"><span class="t">慢性腎臓病（CKD・腎臓の働きの低下）と言われていますか</span><div class="seg">
+<label><input type="radio" name="ckd" value="0"><span>いいえ</span></label>
+<label><input type="radio" name="ckd" value="1"><span>はい</span></label></div></div>
+<div class="q"><span class="t">末梢動脈疾患（足の血管が細くなり、歩くと足が痛む病気）と言われていますか</span><div class="seg">
+<label><input type="radio" name="pad" value="0"><span>いいえ</span></label>
+<label><input type="radio" name="pad" value="1"><span>はい</span></label></div></div>
+<div class="q"><span class="t">家族性高コレステロール血症（生まれつきコレステロールが高い体質）と言われていますか</span><div class="seg">
+<label><input type="radio" name="fh" value="0"><span>いいえ・わからない</span></label>
+<label><input type="radio" name="fh" value="1"><span>はい</span></label></div></div>
+</fieldset>
+
+<fieldset><legend>3. 検査の値</legend>
+<div class="q"><span class="t">血圧（上の値・収縮期血圧）</span><div class="num"><input id="sbp" type="number" inputmode="numeric" placeholder="例 132"><small>mmHg</small></div></div>
+<div class="q"><span class="t">LDLコレステロール（悪玉）</span><div class="num"><input id="ldl" type="number" inputmode="numeric" placeholder="例 145"><small>mg/dL</small></div></div>
+<div class="q"><span class="t">HDLコレステロール（善玉）</span><div class="num"><input id="hdl" type="number" inputmode="numeric" placeholder="例 52"><small>mg/dL</small></div></div>
+<div class="q"><span class="t">総コレステロール <small>（わかれば）</small></span><div class="num"><input id="tc" type="number" inputmode="numeric" placeholder="例 230"><small>mg/dL</small></div>
+<span class="hint">入力すると non-HDLコレステロール（総コレステロール − HDL）も計算します。</span></div>
+<div class="q"><span class="t">中性脂肪（TG） <small>（わかれば）</small></span><div class="num"><input id="tg" type="number" inputmode="numeric" placeholder="例 140"><small>mg/dL</small></div>
+<div class="seg" style="margin-top:8px">
+<label><input type="radio" name="fast" value="1"><span>空腹時に採血</span></label>
+<label><input type="radio" name="fast" value="0"><span>食後・不明</span></label></div>
+<span class="hint">10時間以上何も食べずに採血した場合が「空腹時」です（水・お茶は可）。</span></div>
+<div class="q"><span class="t">コレステロールを下げる薬を飲んでいますか</span><div class="seg">
+<label><input type="radio" name="med" value="0"><span>いいえ</span></label>
+<label><input type="radio" name="med" value="1"><span>はい</span></label></div></div>
+</fieldset>
+</form>
+
+<aside aria-live="polite">
+<div class="res">
+<div class="band none" id="band"><div class="k" id="bk">あなたの区分</div><h2 id="bh">—</h2><p id="bp">左の質問に答えてください。</p></div>
+<div class="body" id="out"></div>
+</div>
+</aside>
+</main>
+<footer>
+<p>このチェックは「動脈硬化性疾患予防ガイドライン 2022年版」（日本動脈硬化学会）の表3-2・図3-1・図3-2（久山町研究スコア）にもとづいて計算します。目標値は目安であり、治療方針や薬が必要かどうかは主治医が総合的に判断します。結果は必ず診察時にご相談ください。入力内容はこの端末の中だけで扱われ、送信されません。</p>
+<p>小嶋診療所</p>
+</footer>
+<div id="rep" aria-hidden="true"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const f=$('f');
+const R=[[0,0,1.7,3.4],[0,0,1.9,3.9],[0,0,2.2,4.5],[0,1.1,2.6,5.2],[0,1.3,3.0,6.0],[0,1.4,3.4,6.9],[0,1.7,3.9,7.9],[0,1.9,4.5,9.1],[1.1,2.2,5.2,10.4],[1.3,2.6,6.0,11.9],[1.4,3.0,6.9,13.6],[1.7,3.4,7.9,15.5],[1.9,3.9,9.1,17.7],[2.2,4.5,10.4,20.2],[2.6,5.2,11.9,22.9],[3.0,6.0,13.6,25.9],[3.4,6.9,15.5,29.3],[3.9,7.9,17.7,33.0],[4.5,9.1,20.2,37.0],[5.2,10.4,22.9,41.1]];
+const T={low:[160,190],mid:[140,170],high:[120,150],highS:[100,130],sec:[100,130],secS:[70,100]};
+const NAME={low:'低リスク',mid:'中リスク',high:'高リスク',sec:'二次予防'};
+const KEY='lipidcheck-v1';
+const r=n=>{const e=f.querySelector(`input[name=${n}]:checked`);return e?e.value==='1':null};
+const v=id=>{const x=parseFloat($(id).value);return isFinite(x)&&x>0?x:null};
+function cat(ai,p){if(ai===0)return p<=12?'low':'mid';if(ai===1)return p<=7?'low':p<=18?'mid':'high';if(ai===2)return p<=1?'low':p<=12?'mid':'high';return p<=7?'mid':'high'}
+function pts(d){
+  const sbp=d.sbp<120?0:d.sbp<130?1:d.sbp<140?2:d.sbp<160?3:4;
+  const ldl=d.ldl<120?0:d.ldl<140?1:d.ldl<160?2:3;
+  const hdl=d.hdl>=60?0:d.hdl>=40?1:2;
+  const a=[['性別',d.male?7:0],['血圧',sbp],['血糖高め',d.igt?1:0],['LDL',ldl],['HDL',hdl],['喫煙',d.smoke?2:0]];
+  return {a,sum:a.reduce((s,x)=>s+x[1],0)};
+}
+function show(){
+  const d={dt:$('dt').value,age:v('age'),male:r('sex')===null?null:f.querySelector('input[name=sex]:checked').value==='m',smoke:r('smoke'),chd:r('chd'),acs:r('acs'),stroke:r('stroke'),dm:r('dm'),micro:r('micro'),igt:r('igt'),ckd:r('ckd'),pad:r('pad'),fh:r('fh'),sbp:v('sbp'),ldl:v('ldl'),hdl:v('hdl'),tc:v('tc'),tg:v('tg'),fast:r('fast'),med:r('med')};
+  $('acsBox').classList.toggle('hide',d.chd!==true);
+  $('dmBox').classList.toggle('hide',d.dm!==true);
+  $('igtBox').classList.toggle('hide',d.dm!==false);
+  save();
+  const band=$('band'),out=$('out');
+  const need=[];
+  if(d.chd===null)need.push('心筋梗塞・狭心症');if(d.stroke===null)need.push('脳梗塞');
+  let kind=null,strict=false,why='',pct=null,sc=null;const notes=[];
+  if(d.chd||d.stroke){
+    kind='sec';strict=!!(d.acs||d.fh||d.dm||(d.chd&&d.stroke));
+    why='心臓や脳の血管の病気を経験した方は、再発を防ぐ「二次予防」になります。';
+    if(strict)notes.push('急性冠症候群・家族性高コレステロール血症・糖尿病のいずれかがある、または心臓と脳の両方の病気がある場合は、より低い目標（LDL 70未満）を考えます。');
+  }else if(need.length){}
+  else if(d.fh){kind='fh'}
+  else{
+    if(d.dm===null)need.push('糖尿病');if(d.ckd===null)need.push('慢性腎臓病');if(d.pad===null)need.push('末梢動脈疾患');if(d.fh===null)need.push('家族性高コレステロール血症');
+    if(d.dm||d.ckd||d.pad){
+      kind='high';why='糖尿病・慢性腎臓病・末梢動脈疾患のいずれかがあると、それだけで「高リスク」になります。';
+      strict=!!(d.dm&&(d.pad||d.micro||d.smoke));
+      if(strict)notes.push('糖尿病に末梢動脈疾患・細い血管の合併症・喫煙が重なる場合は、より低い目標（LDL 100未満）を考えます。');
+    }else if(!need.length){
+      if(d.age===null)need.push('年齢');if(d.male===null)need.push('性別');if(d.smoke===null)need.push('喫煙');if(d.dm===false&&d.igt===null)need.push('血糖高め');if(d.sbp===null)need.push('血圧');if(d.ldl===null)need.push('LDL');if(d.hdl===null)need.push('HDL');
+      if(!need.length){
+        if(d.age<40||d.age>=80){kind='age'}
+        else{
+          const ai=d.age<50?0:d.age<60?1:d.age<70?2:3;sc=pts(d);pct=R[sc.sum][ai];kind=cat(ai,sc.sum);
+          why='久山町研究のスコアで、これから10年間に心筋梗塞や脳梗塞になる確率を推計しました。';
+        }
+      }
+    }
+  }
+  if(!kind||need.length&&kind!=='sec'&&kind!=='high'){
+    band.className='band none';$('bh').textContent='—';$('bp').textContent=need.length?'まだ答えていない項目：'+need.join('、'):'左の質問に答えてください。';out.innerHTML='';return;
+  }
+  if(kind==='fh'||kind==='age'){
+    band.className='band none';$('bh').textContent='主治医にご相談ください';
+    $('bp').textContent=kind==='fh'?'家族性高コレステロール血症の方は、この表ではなく専用の基準で目標を決めます。':'リスクの計算（久山町スコア）は40〜79歳が対象です。年齢に合わせた目標を主治医と相談しましょう。';
+    out.innerHTML='';return;
+  }
+  const t=strict?T[kind==='sec'?'secS':'highS']:T[kind];
+  band.className='band '+(kind==='sec'?'':kind);
+  $('bk').textContent=kind==='sec'?'治療の考え方':'あなたのリスク区分';
+  $('bh').textContent=NAME[kind];
+  $('bp').textContent=why;
+  const nonhdl=d.tc&&d.hdl?d.tc-d.hdl:null;
+  const tgT=d.fast===false?175:150;
+  const st=(val,ok)=>val===null?'<td class="n">—</td><td></td>':`<td class="n">${val}</td><td>${ok?'<span class="ok">達成</span>':'<span class="ng">未達成</span>'}</td>`;
+  const rows=[
+    ['LDLコレステロール',`${t[0]} 未満`,d.ldl,d.ldl!==null&&d.ldl<t[0]],
+    ['non-HDLコレステロール',`${t[1]} 未満`,nonhdl,nonhdl!==null&&nonhdl<t[1]],
+    ['中性脂肪（'+(d.fast===false?'食後':'空腹時')+'）',`${tgT} 未満`,d.tg,d.tg!==null&&d.tg<tgT],
+    ['HDLコレステロール','40 以上',d.hdl,d.hdl!==null&&d.hdl>=40]];
+  let h='';
+  if(pct!==null)h+=`<div class="pct"><span>10年間の発症リスク</span><b>${pct===0?'1.0%未満':pct.toFixed(1)+'%'}</b></div>`;
+  h+=`<h3 style="font-size:18px;margin:4px 0 6px">あなたの目標値</h3><table><thead><tr><th>項目</th><th>目標 (mg/dL)</th><th style="text-align:right">いまの値</th><th></th></tr></thead><tbody>`+
+    rows.map(x=>`<tr><td>${x[0]}</td><td class="tg">${x[1]}</td>${st(x[2],x[3])}</tr>`).join('')+'</tbody></table>';
+  if(sc)h+=`<p class="score">スコア合計 ${sc.sum}点（${sc.a.map(x=>x[0]+' '+x[1]).join('・')}）</p>`;
+  if(kind!=='sec'){
+    notes.unshift('まず食事・運動・禁煙など生活習慣の改善を行い、そのうえで必要に応じて薬を考えます。');
+    if(d.ldl!==null&&d.ldl>=180)notes.push('LDLが180以上のときは、どの区分でも薬による治療を考えます。生まれつきの体質（家族性高コレステロール血症）の可能性も含めて主治医にご相談ください。');
+    if(kind==='low'||kind==='mid')notes.push('低・中リスクの方は、今のLDLから20〜30%下げることも目標になり得ます。');
+  }else notes.unshift('生活習慣の改善とあわせて、薬による治療を考えます。');
+  notes.push('まずLDLの目標を達成し、次にnon-HDLの目標を目指します。');
+  if(d.smoke)notes.push('禁煙は動脈硬化の予防にとても効果があります。');
+  if(d.med)notes.push('薬を飲んでいる方は、薬を飲む前の値で計算すると結果が変わることがあります。');
+  if(d.age!==null&&d.age>=75)notes.push('75歳以上の方は、体の状態に合わせて主治医と目標を相談します。');
+  const inp=inputs(d);
+  h+=`<h3 style="font-size:18px;margin:18px 0 6px">入力した内容</h3><table><tbody>${inp.map(x=>`<tr><td style="width:9.5em;color:var(--sub)">${x[0]}</td><td>${x[1]}</td></tr>`).join('')}</tbody></table>`;
+  h+='<ul class="notes">'+notes.map(n=>`<li>${n}</li>`).join('')+'</ul>';
+  last={kind,strict,pct,sc,rows,notes,d,why,nonhdl};
+  h+='<div class="btns"><button type="button" id="pdf"'+(dl||standalone?'':' class="hide"')+'>'+(standalone?'印刷・PDF保存':'PDFで保存・印刷')+'</button><button type="button" class="ghost" id="cp">結果をコピー</button><button type="button" class="ghost" id="rs">入力をすべて消す</button></div><p class="score" id="msg"></p>';
+  out.innerHTML=h;
+  $('cp').onclick=()=>{
+    const txt=`【コレステロール目標値チェック】\n入力日：${fd(d.dt)}\n区分：${NAME[kind]}${pct!==null?`（10年リスク ${pct===0?'1.0%未満':pct.toFixed(1)+'%'}、スコア${sc.sum}点）`:''}\n`+rows.map(x=>`${x[0]}：目標 ${x[1]}／いま ${x[2]??'—'}`).join('\n')+'\n\n［入力した内容］\n'+inp.map(x=>`${x[0]}：${x[1]}`).join('\n');
+    Promise.resolve().then(()=>navigator.clipboard.writeText(txt)).then(()=>$('msg').textContent='コピーしました。診察時にお見せください。',()=>$('msg').textContent='コピーできませんでした。画面をお見せください。');
+  };
+  $('rs').onclick=reset;
+  $('pdf').onclick=makePdf;
+}
+let last=null,dl=null;const standalone=!(window.claude&&window.claude.use);
+const COL={low:'#a8d5f2',mid:'#f7ea63',high:'#d6302a',sec:'#c9ced4'};
+function today(){const n=new Date();return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`}
+function fd(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?`${m[1]}年${+m[2]}月${+m[3]}日`:'—'}
+function inputs(d){
+  const yn=x=>x===null?'—':x?'あり':'なし';
+  const ill=[['心筋梗塞・狭心症',d.chd],['急性冠症候群',d.acs],['アテローム血栓性脳梗塞',d.stroke],['糖尿病',d.dm],['糖尿病合併症',d.micro],['血糖高め',d.igt],['慢性腎臓病',d.ckd],['末梢動脈疾患',d.pad],['家族性高コレステロール血症',d.fh]].filter(x=>x[1]).map(x=>x[0]);
+  const u=(x,s)=>x===null?'—':x+s;
+  return [['入力日',fd(d.dt)],['年齢',u(d.age,' 歳')],['性別',d.male===null?'—':d.male?'男性':'女性'],['喫煙',yn(d.smoke)],['これまでの病気',ill.length?ill.join('、'):'なし'],['血圧（上）',u(d.sbp,' mmHg')],['LDLコレステロール',u(d.ldl,' mg/dL')],['HDLコレステロール',u(d.hdl,' mg/dL')],['総コレステロール',u(d.tc,' mg/dL')],['non-HDL（計算値）',d.tc&&d.hdl?(d.tc-d.hdl)+' mg/dL':'—'],['中性脂肪',d.tg?d.tg+' mg/dL'+(d.fast===false?'（食後・不明）':'（空腹時）'):'—'],['脂質の薬',d.med===null?'—':d.med?'飲んでいる':'飲んでいない']];
+}
+function report(){
+  const L=last,inp=inputs(L.d);
+  const hi=L.kind==='high';
+  $('rep').innerHTML=`<h1>コレステロールの目標値チェック 結果</h1><div class="meta">入力日 ${fd(L.d.dt)}　氏名：＿＿＿＿＿＿＿＿＿＿＿＿</div>
+  <div class="rb" style="background:${COL[L.kind]};color:${hi?'#fff':'#14202e'}"><span style="font-size:13px">${L.kind==='sec'?'治療の考え方':'リスク区分'}</span><b>${NAME[L.kind]}</b>${L.pct!==null?`10年間の発症リスク ${L.pct===0?'1.0%未満':L.pct.toFixed(1)+'%'}（久山町スコア ${L.sc.sum}点）`:''}<div style="font-size:13px;margin-top:4px">${L.why}</div></div>
+  <h3>目標値と現在の値</h3><table><thead><tr><th>項目</th><th>目標 (mg/dL)</th><th style="text-align:right">いまの値</th><th></th></tr></thead><tbody>${L.rows.map(x=>`<tr><td>${x[0]}</td><td class="tg">${x[1]}</td><td class="n">${x[2]??'—'}</td><td>${x[2]===null?'':x[3]?'<span class="ok">達成</span>':'<span class="ng">未達成</span>'}</td></tr>`).join('')}</tbody></table>
+  <h3>入力した内容</h3><table><tbody>${inp.map(x=>`<tr><td style="width:11em;color:#5a6878">${x[0]}</td><td>${x[1]}</td></tr>`).join('')}</tbody></table>
+  <h3>ご注意</h3><ul>${L.notes.map(n=>`<li>${n}</li>`).join('')}</ul>
+  <div class="ft">動脈硬化性疾患予防ガイドライン2022年版（日本動脈硬化学会）表3-2・図3-1・図3-2にもとづく目安です。治療方針は主治医が総合的に判断します。<br>小嶋診療所</div>`;
+}
+async function makePdf(){
+  const b=$('pdf'),m=$('msg');
+  if(!last)return;
+  if(standalone){report();try{window.print()}catch(e){m.textContent='印刷できませんでした。'}return}
+  if(!dl)return;
+  if(!window.html2canvas||!window.jspdf){m.textContent='PDFの準備中です。少し待ってからもう一度押してください。';return}
+  b.disabled=true;m.textContent='PDFを作成しています…';
+  try{
+    report();
+    try{await document.fonts.ready}catch(e){}
+    const c=await html2canvas($('rep'),{scale:2,backgroundColor:'#ffffff'});
+    const pdf=new jspdf.jsPDF({unit:'mm',format:'a4'});
+    const w=210,h=c.height*w/c.width,pageH=297;
+    const img=c.toDataURL('image/jpeg',0.92);
+    let y=0;pdf.addImage(img,'JPEG',0,0,w,h);
+    while(h-(y+=pageH)>0){pdf.addPage();pdf.addImage(img,'JPEG',0,-y,w,h)}
+    const now=new Date(),fn=`コレステロール目標値_${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}.pdf`;
+    await dl.save({filename:fn,data:pdf.output('blob')});
+    m.textContent='PDFを保存しました。PDFを開いて印刷することもできます。';
+  }catch(e){
+    const c=e&&e.code;
+    m.textContent=c==='declined'?'保存を取りやめました。':c==='rate_limited'?'少し待ってからもう一度押してください。':c==='host_unavailable'?'このアプリでは保存できません。ブラウザかパソコンで開いてください。':'PDFを保存できませんでした。';
+  }finally{b.disabled=false}
+}
+Promise.resolve(window.claude&&window.claude.use?window.claude.use('downloads'):null).then(x=>{dl=x;const b=$('pdf');if(b&&!standalone)b.classList.toggle('hide',!dl)},()=>{});
+function save(){try{const o={};for(const e of f.elements){if(e.type==='radio'){if(e.checked)o[e.name]=e.value}else if(e.id&&e.id!=='dt')o[e.id]=e.value}localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+function load(){try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');for(const e of f.elements){if(e.type==='radio'){e.checked=o[e.name]===e.value}else if(e.id&&o[e.id]!=null)e.value=o[e.id]}}catch(e){}$('dt').value=today()}
+function reset(){f.reset();$('dt').value=today();try{localStorage.removeItem(KEY)}catch(e){}show();window.scrollTo({top:0})}
+f.addEventListener('input',show);f.addEventListener('change',show);f.addEventListener('submit',e=>e.preventDefault());
+load();show();
+if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+}
+</script>
+</body>
+</html>

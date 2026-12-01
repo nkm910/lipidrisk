@@ -1,0 +1,16 @@
+{
+  "name": "コレステロール目標値チェック",
+  "short_name": "脂質目標値",
+  "description": "動脈硬化性疾患予防ガイドライン2022年版にもとづき、リスク区分と脂質管理目標値を確認するアプリ",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1d5fa8",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
